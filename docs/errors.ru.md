@@ -1,6 +1,6 @@
 # Errors — Русский
 
-`112` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
+`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
 
 | Код | Статус | Параметры | Действие | Текст |
 |---|---|---|---|---|
@@ -49,6 +49,8 @@
 | `error.400.field.null` | 400 | `field` | `fix_input` | Поле «{field}» не может быть null |
 | `error.400.field.required` | 400 | `field` | `fix_input` | Поле «{field}» обязательно |
 | `error.400.field.unique` | 400 | `field` | `fix_input` | Значение поля «{field}» должно быть уникальным |
+| `error.400.file_hash_required` | 400 | — | `fix_input` | Требуется параметр file_hash |
+| `error.400.file_type_not_allowed` | 400 | — | `fix_input` | Недопустимый тип файла |
 | `error.400.forms_answers_not_object` | 400 | — | `fix_input` | Ответы должны быть объектом с ключами-слагами полей |
 | `error.400.forms_duplicate_slug` | 400 | `slug` | `fix_input` | Слаг поля {slug} встречается более одного раза |
 | `error.400.forms_empty_schema` | 400 | — | `fix_input` | Чтобы опубликовать форму, в ней должно быть хотя бы одно поле |
@@ -62,8 +64,15 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | В форме больше полей, чем допускает ограничение |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | В этом рабочем пространстве уже открыто предельное число форм |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | В ответе есть поле, которого нет в форме |
+| `error.400.image_type_required` | 400 | — | `fix_input` | Не указан тип изображения |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | Недопустимый идентификатор объявления |
+| `error.400.invalid_format` | 400 | — | `fix_input` | Неподдерживаемый формат файла |
+| `error.400.invalid_hash` | 400 | — | `fix_input` | Неверный хеш файла |
+| `error.400.invalid_image_type` | 400 | — | `fix_input` | Недопустимый тип изображения |
+| `error.400.missing_fields` | 400 | — | `fix_input` | Отсутствуют обязательные поля |
+| `error.400.no_file` | 400 | — | `fix_input` | Файл не предоставлен |
 | `error.400.too_many_ids` | 400 | `requested`, `limit` | `fix_input` | Слишком много идентификаторов: запрошено {requested}, максимум {limit} за один запрос |
+| `error.400.too_many_refs` | 400 | `count`, `max` | `fix_input` | Слишком много ссылок в одном запросе ({count}; максимум — {max}) |
 | `error.400.translate.batch_too_large` | 400 | `max_items` | `fix_input` | В одном запросе допускается не более {max_items} текстов |
 | `error.400.translate.batch_too_long` | 400 | `max_chars` | `fix_input` | Суммарная длина текстов превышает {max_chars} символов |
 | `error.400.translate.text_required` | 400 | — | `fix_input` | Укажите либо текст, либо непустой список текстов |
@@ -74,9 +83,11 @@
 | `error.400.verification_invalid_factor` | 400 | — | `verify` | Этот способ подтверждения недоступен |
 | `error.401.unauthorized` | 401 | — | `reauthenticate` | Требуется аутентификация |
 | `error.402.payment_required` | 402 | — | `retry` | Требуется оплата |
+| `error.403.delegation_scope` | 403 | — | `bug` | Делегированный доступ не распространяется на этот запрос |
 | `error.403.forbidden` | 403 | — | `retry` | У вас нет прав для выполнения этого действия |
 | `error.403.forms_forbidden` | 403 | — | `contact_support` | У вас нет доступа к этой форме |
 | `error.403.network_blocked` | 403 | — | `contact_support` | Запросы из этой сети не разрешены. |
+| `error.403.storage_quota_exceeded` | 403 | — | `retry` | Квота хранилища исчерпана |
 | `error.403.verification_enrollment_required` | 403 | — | `verify` | Требуется регистрация фактора подтверждения. |
 | `error.403.verification_required` | 403 | — | `verify` | Требуется дополнительная проверка |
 | `error.404.ad_not_found` | 404 | — | `retry` | Объявление не найдено |
@@ -85,6 +96,8 @@
 | `error.404.cms_revision_not_found` | 404 | — | `retry` | Версия не найдена |
 | `error.404.forms_not_found` | 404 | — | `verify` | Форма не найдена |
 | `error.404.forms_submission_not_found` | 404 | — | `verify` | Ответ не найден |
+| `error.404.media_not_found` | 404 | — | `retry` | Файл не найден или ссылка устарела |
+| `error.404.no_images` | 404 | — | `fix_input` | Обработанные изображения не найдены |
 | `error.404.not_found` | 404 | — | `retry` | Запрошенный ресурс не найден |
 | `error.404.verification_challenge_not_found` | 404 | — | `verify` | Запрос на подтверждение не найден или истёк |
 | `error.405.method_not_allowed` | 405 | — | `retry` | Метод не разрешён |
@@ -102,6 +115,7 @@
 | `error.409.forms_version_superseded` | 409 | — | `retry` | Форма изменилась, пока вы её заполняли |
 | `error.410.forms_closed` | 410 | — | `contact_support` | Эта форма закрыта |
 | `error.410.gone` | 410 | — | `retry` | Ресурс был безвозвратно удалён |
+| `error.413.file_too_large` | 413 | — | `retry` | Файл слишком большой |
 | `error.413.forms_body_too_large` | 413 | — | `fix_input` | Ответ превышает предельный размер |
 | `error.413.payload_too_large` | 413 | — | `retry` | Тело запроса слишком большое |
 | `error.415.unsupported_media_type` | 415 | — | `retry` | Неподдерживаемый тип данных |
@@ -114,5 +128,6 @@
 | `error.502.translate.provider_unavailable` | 502 | — | `retry` | Сервис перевода недоступен |
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | Машинный перевод сейчас недоступен |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | Сервис рабочих пространств недоступен |
+| `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | Этот сервер сейчас не может обрабатывать изображения {extension} |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | Не удалось проверить доступ к рабочему пространству |
 | `error.503.translate.unavailable` | 503 | — | `retry` | Машинный перевод здесь недоступен |

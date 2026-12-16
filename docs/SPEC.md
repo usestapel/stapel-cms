@@ -101,9 +101,12 @@ knows the shapes.
 | `form` | `{form_id (stapel-forms public_id ≤32), title? ≤200}` — checked through `forms.form.exists` (`FORM_EXISTS_FUNCTION`): unknown → `400 error.400.cms_form_unknown {field, form_id}` on save; unpublished → allowed in a draft with a `form_unpublished` warning, `409 error.409.cms_form_unpublished` on publish or schedule; Function unreachable → shape check only plus a `form_unverified` warning (never a 500). Staff content responses carry `warnings: [{code, field, params}]` of that request (empty on reads). |
 | `listing_rail` | `{title? ≤200, source ≤32 (e.g. "listings"), query: opaque JSON object ≤2 KiB, limit 1..24}` — cms never interprets `query`; the pair hands it to the named source's hook |
 
-A media reference is a stapel-cdn ref `<type>/<id>` (opaque). On save cms
-calls `cdn.refs_sync` (`MEDIA_REFS_FUNCTION`, best-effort, after commit) so
-cdn's unclaimed-media sweep does not delete pictures a page uses.
+A media reference is a stapel-cdn ref `<type>/<id>` (opaque). `Page.og_image`
+and `Post.cover` are `CdnRefField`s; with the block trees and every retained
+revision's snapshot they form ONE claim per page/post (`cms/page/<pk>`,
+`cms/post/<pk>`, stapel-core `CdnClaim`), re-asserted by every `save()` and
+released by a delete, so cdn's unclaimed-media sweep never deletes a picture a
+page, a post or a restorable revision uses.
 
 ## 5. Rich text and untrusted-content safety
 
@@ -261,7 +264,7 @@ locale: a frontend that prefixes locales sets `STAPEL_SITEMAP["URL_TEMPLATE"]
 `{found, kind, id, locale, title, path}`; `cms.feed {site, locale, type}` →
 `{content_type, body}`.
 
-**Calls (optional, by name)**: `cdn.refs_sync` (`MEDIA_REFS_FUNCTION`), the
+**Calls (optional, by name)**: the
 machine-translation Function (`MACHINE_TRANSLATE`).
 
 **Consumes**: `user.merged` (author ids re-parented); `user.deleted` /

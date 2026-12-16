@@ -125,10 +125,11 @@ def _append_revision(obj, kind: str, user, note: str) -> Revision:
     protected = {obj.live_revision_id, obj.scheduled_revision_id, revision.pk} - {None}
     stale = list(
         Revision.objects.filter(kind=kind, object_id=obj.pk).exclude(pk__in=protected)
-        .order_by("-number").values_list("pk", flat=True)[max(0, keep - len(protected)):]
+        .order_by("-number").values_list("pk", "snapshot")[max(0, keep - len(protected)):]
     )
     if stale:
-        Revision.objects.filter(pk__in=stale).delete()
+        Revision.objects.filter(pk__in=[pk for pk, _ in stale]).delete()
+        media.release_pruned(obj, [snap for _, snap in stale])
     return revision
 
 
@@ -225,7 +226,6 @@ def create(kind: str, user, data: dict):
         if isinstance(obj, Post) and data.get("tags") is not None:
             obj.tags.set(_tags_for(obj, data["tags"]))
         _append_revision(obj, kind, user, "created")
-    media.sync_after_commit(obj, kind)
     return _with_warnings(get(kind, obj.pk), warnings)
 
 
@@ -271,7 +271,6 @@ def update(kind: str, obj_id, user, data: dict):
         _append_revision(obj, kind, user, "saved")
         if new_path != old_path and serving_revision(obj) is not None:
             _public_changed(obj.site)
-    media.sync_after_commit(obj, kind)
     return _with_warnings(get(kind, obj.pk), warnings)
 
 
@@ -282,13 +281,11 @@ def delete(kind: str, obj_id) -> None:
             raise CmsError(409, ERR_409_DELETE_PUBLISHED)
         if isinstance(obj, Page) and obj.children.exists():
             raise CmsError(400, ERR_400_PARENT_INVALID)
-        obj.blocks, obj.og_image = [], ""
-        if isinstance(obj, Post):
-            obj.cover = ""
-        obj.live_revision = obj.scheduled_revision = None
-        media.sync_after_commit(obj, kind)
-        Revision.objects.filter(kind=kind, object_id=obj.pk).delete()
+        # The row goes first: its delete releases the working copy AND every
+        # retained revision (the claim still sees them), then the revisions go.
+        pk = obj.pk
         obj.delete()
+        Revision.objects.filter(kind=kind, object_id=pk).delete()
 
 
 # ── Workflow ───────────────────────────────────────────────────────────────
@@ -335,7 +332,6 @@ def transition(kind: str, obj_id, user, to: str, publish_at=None):
             if was_public:
                 events.emit_unpublished(emit, obj, kind, public_path(obj))
                 _public_changed(obj.site)
-    media.sync_after_commit(obj, kind)
     return _with_warnings(get(kind, obj.pk), warnings)
 
 
@@ -397,7 +393,6 @@ def restore(kind: str, obj_id, number: int, user):
         obj.updated_by_id = user_id(user)
         obj.save()
         _append_revision(obj, kind, user, f"restored from #{number}")
-    media.sync_after_commit(obj, kind)
     return get(kind, obj.pk)
 
 

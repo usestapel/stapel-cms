@@ -1,65 +1,47 @@
-"""Keep stapel-cdn's reference tracking in step with what content uses.
+"""Media claims of pages and posts.
 
-cdn deletes media nobody references after its unclaimed TTL; a page whose
-picture was uploaded but never claimed would lose it. After every save cms
-tells ``cdn.refs_sync`` (``MEDIA_REFS_FUNCTION``) the refs the working copy
-and its live/scheduled snapshots use. Best-effort and after commit: an
-unreachable cdn leaves ``media_refs`` unchanged so the next save retries the
-whole difference.
+The claim itself is owned by the ref fields (``Page.og_image``, ``Post.cover``)
+and ``Page.cdn_claim`` / ``Post.cdn_claim`` (models.py): every ``save()`` and
+delete re-asserts the working copy, the block trees and every retained revision
+under ``cms/<kind>/<pk>``. What the field cannot see is a revision row going
+away on its own: pruning one releases the refs only it held.
 """
 from __future__ import annotations
 
-import logging
-
 from django.db import transaction
-
-from ..blocks import media_refs
-
-logger = logging.getLogger(__name__)
+from stapel_core.django.cdn.claims import claim_key, claim_refs
 
 
-def refs_of(obj) -> list[str]:
-    refs = media_refs(obj.blocks)
-    for field in ("og_image", "cover"):
-        value = getattr(obj, field, "")
-        if value:
-            refs.add(value)
-    for revision in (obj.live_revision, obj.scheduled_revision):
-        if revision is not None:
-            snap = revision.snapshot or {}
-            refs |= media_refs(snap.get("blocks") or [])
-            for field in ("og_image", "cover"):
-                if snap.get(field):
-                    refs.add(snap[field])
-    return sorted(refs)
+def snapshot_refs(snapshot) -> set[str]:
+    from ..blocks import media_refs
+
+    snap = snapshot or {}
+    refs = media_refs(snap.get("blocks") or [])
+    refs.update(snap[name] for name in ("og_image", "cover") if snap.get(name))
+    return refs
 
 
-def sync_after_commit(obj, kind: str) -> None:
-    from ..conf import cms_settings
+def release_pruned(obj, pruned_snapshots) -> None:
+    """Release, after commit, the refs only the pruned revisions held.
 
-    function = str(cms_settings.MEDIA_REFS_FUNCTION or "")
-    if not function:
+    Call after the revision rows are deleted: ``claim_refs(obj)`` then no longer
+    includes them, so the difference is exactly what became unreferenced.
+    """
+    lost: set[str] = set()
+    for snapshot in pruned_snapshots:
+        lost |= snapshot_refs(snapshot)
+    kept = claim_refs(obj)
+    lost -= kept
+    if not lost:
         return
-    new = refs_of(obj)
-    old = sorted(obj.media_refs or [])
-    if new == old:
-        return
-    model, pk = type(obj), obj.pk
+    service, entity_type, entity_id = claim_key(obj)
 
-    def _sync():
-        from stapel_core.comm import call, function_unreachable_reason
+    def _publish():
+        from stapel_core.django.cdn.ref_sync import sync_cdn_refs
 
-        if function_unreachable_reason(function):
-            return
-        try:
-            call(function, {"service": "cms", "entity_type": kind, "entity_id": str(pk),
-                            "old_hashes": old, "new_hashes": new})
-        except Exception:
-            logger.warning("cms: %s for %s %s failed; retried on the next save", function, kind, pk, exc_info=True)
-            return
-        model.objects.filter(pk=pk).update(media_refs=new)
+        sync_cdn_refs(service, entity_type, entity_id, sorted(lost), sorted(kept))
 
-    transaction.on_commit(_sync)
+    transaction.on_commit(_publish)
 
 
-__all__ = ["refs_of", "sync_after_commit"]
+__all__ = ["release_pruned", "snapshot_refs"]

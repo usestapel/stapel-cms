@@ -94,11 +94,6 @@
       "summary": "Name of a comm Function {texts, source, target} -> {texts} used when staff copy a page into another locale with machine_translate. Empty = off; unreachable or malformed answers are a 503, never an untranslated copy."
     },
     {
-      "name": "MEDIA_REFS_FUNCTION",
-      "kind": "strategy",
-      "summary": "comm Function that tracks which media content uses (default cdn.refs_sync); empty disables. Best-effort after commit."
-    },
-    {
       "name": "STAPEL_CMS_PUBLIC_PRESENTER / STAPEL_CMS_STAFF_PRESENTER",
       "kind": "presenter",
       "summary": "Swap keys (STAPEL_SWAP) for the public and staff presenters, so a host changes what the API shows without forking a view."

@@ -60,8 +60,6 @@ DEFAULTS = {
     "CACHE_ALIAS": "default",
     "CACHE_TTL_SECONDS": 300,
     "HTTP_MAX_AGE": 60,
-    # comm Function keeping cdn's media references; empty disables.
-    "MEDIA_REFS_FUNCTION": "cdn.refs_sync",
     # comm Function describing media refs for public answers ({refs} ->
     # {items, missing}); empty = public answers carry bare refs only.
     "MEDIA_DESCRIBE_FUNCTION": "cdn.describe_many",

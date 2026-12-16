@@ -19,6 +19,10 @@ class FakeFunction:
     def install(self):
         from stapel_core.comm.registry import function_registry
 
+        # The real provider may be installed (stapel_cdn in the claim proofs): stand in for it.
+        with function_registry._lock:
+            self._displaced = function_registry._providers.pop(self.name, None)
+            self._displaced_schema = function_registry._schemas.get(self.name)
         function_registry.register(self.name, self)
         return self
 
@@ -28,3 +32,8 @@ class FakeFunction:
         with function_registry._lock:
             function_registry._providers.pop(self.name, None)
             function_registry._schemas.pop(self.name, None)
+            displaced = getattr(self, "_displaced", None)
+            if displaced is not None:
+                function_registry._providers[self.name] = displaced
+                if getattr(self, "_displaced_schema", None) is not None:
+                    function_registry._schemas[self.name] = self._displaced_schema

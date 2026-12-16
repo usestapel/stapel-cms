@@ -6,8 +6,7 @@
 - ``cms.resolve_path`` — what lives at a public path (for search, links).
 - ``cms.feed`` — the RSS/Atom feed body of a site's blog.
 
-The Functions cms *calls* (``cdn.refs_sync``, the machine-translation
-Function) are named in settings and reached by name only.
+The Functions cms *calls* (the machine-translation Function) are named in settings and reached by name only.
 """
 from stapel_core.comm import function
 

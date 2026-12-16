@@ -4,6 +4,48 @@ All notable changes to stapel-cms are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
+## [0.2.0] - 2026-12-16
+
+Page and post media is claimed by construction. **Breaking for deployments**
+(floors, backfill, one setting removed); the API (`docs/schema.json`) is
+unchanged.
+
+- **Fix: restoring a revision re-attached refs nobody claimed.** The old
+  bookkeeping (`cdn.refs_sync` called after commit with a `media_refs`
+  baseline) claimed only the working copy and the live/scheduled snapshots, so
+  every other retained revision's media could be reaped 48 h after the edit
+  dropped it, and a restore then pointed at media that was gone. Also, an unreachable
+  CDN was a silent skip with no backfill.
+- `Page.og_image`, `Post.og_image` and `Post.cover` are now `CdnRefField`s
+  (stapel-core 0.105). `Page.cdn_claim` / `Post.cdn_claim` claim, under the
+  keys 0.1.x already used (`cms/page/<pk>`, `cms/post/<pk>`), the union of
+  those fields, the media refs of the block tree and **the snapshots of every
+  retained revision**: a revision can be restored, so what it holds stays
+  claimed until the revision is pruned (`REVISIONS_KEEP`), and pruning
+  releases the refs only that revision held. Deleting a page or post releases
+  the working copy and all its revisions. Every `save()` (create, update,
+  restore, transition, `promote_due`) re-asserts the claim; no write path
+  used `QuerySet.update` on a ref or watched field.
+- **Removed setting `MEDIA_REFS_FUNCTION`** (it named the old sync Function;
+  nothing reads it, a host that still sets it changes nothing). The model
+  column `media_refs` stays unused for one minor and is dropped in 0.3.0.
+- **Migration `0002_cdn_ref_fields`**: five `AlterField`, no DDL (`sqlmigrate`
+  prints `-- (no-op)` on PostgreSQL 16). The ref columns are 200 characters,
+  wide enough for `<type>/<64 hex>`; nothing is widened.
+- **Floors**: `stapel-core>=0.105.0,<1.0`; test extra `stapel-cdn>=0.33.0,<1.0`;
+  `cdn_claim_proof = "require"` in the pytest config. `docs/errors.*`
+  regenerated for core 0.105 (one core-owned error added).
+- **Tests**: `tests/test_cdn_claims.py` (replaces `tests/test_media.py`) runs
+  the real sweep a TTL plus an hour ahead over pages and posts: survival through
+  publish and archive, replaced and pruned revisions, restore, schedule +
+  `promote_due`, delete released, a bare `update()` refused, key and migration
+  pinned. Seven of its nine tests are red against 0.1.0 (the page-survival and
+  schedule/`promote_due` proofs already held there and stay as regression guards).
+- **Upgrade (hosts running the CDN)**: pause the CDN sweep, deploy, run
+  `manage.py cdn_claims_sync --json`, run it again and check `added: 0`, check
+  `manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` lists none of
+  your media, restore the sweep. Details in MODULE.md.
+
 ## [0.1.0] - 2026-11-28
 
 - **Contract profile 2:** `docs/schema.v2.json` beside `docs/schema.json`, for
