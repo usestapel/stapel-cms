@@ -9,7 +9,7 @@ from django.contrib import admin, messages
 from .models import Menu, MenuItem, Page, Post, Redirect, Revision, Tag
 
 WORKFLOW_FIELDS = ("status", "version", "live_revision", "scheduled_revision", "publish_at", "published_at",
-                   "last_published_at", "archived_at", "author_id", "updated_by_id", "media_refs",
+                   "last_published_at", "archived_at", "author_id", "updated_by_id",
                    "translation_group")
 
 

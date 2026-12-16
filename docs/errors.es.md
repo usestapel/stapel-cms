@@ -1,6 +1,6 @@
 # Errors — Español
 
-`112` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
+`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
 
 | Código | Estado | Parámetros | Acción | Texto |
 |---|---|---|---|---|
@@ -49,6 +49,8 @@
 | `error.400.field.null` | 400 | `field` | `fix_input` | {field} no puede ser nulo |
 | `error.400.field.required` | 400 | `field` | `fix_input` | {field} es obligatorio |
 | `error.400.field.unique` | 400 | `field` | `fix_input` | {field} debe ser único |
+| `error.400.file_hash_required` | 400 | — | `fix_input` | Se requiere el parámetro file_hash |
+| `error.400.file_type_not_allowed` | 400 | — | `fix_input` | Tipo de archivo no permitido |
 | `error.400.forms_answers_not_object` | 400 | — | `fix_input` | Las respuestas deben ser un objeto indexado por identificador de campo |
 | `error.400.forms_duplicate_slug` | 400 | `slug` | `fix_input` | El identificador de campo {slug} aparece más de una vez |
 | `error.400.forms_empty_schema` | 400 | — | `fix_input` | Un formulario debe tener al menos un campo para publicarse |
@@ -62,8 +64,15 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | El formulario tiene más campos de los que permite el límite |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | Este espacio de trabajo ya tiene el número máximo de formularios abiertos |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | La respuesta contiene un campo que el formulario no tiene |
+| `error.400.image_type_required` | 400 | — | `fix_input` | El tipo de imagen es obligatorio |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | ID de anuncio no válido |
+| `error.400.invalid_format` | 400 | — | `fix_input` | Formato de archivo no compatible |
+| `error.400.invalid_hash` | 400 | — | `fix_input` | Hash de archivo no válido |
+| `error.400.invalid_image_type` | 400 | — | `fix_input` | Tipo de imagen no válido |
+| `error.400.missing_fields` | 400 | — | `fix_input` | Faltan campos obligatorios |
+| `error.400.no_file` | 400 | — | `fix_input` | No se proporcionó ningún archivo |
 | `error.400.too_many_ids` | 400 | `requested`, `limit` | `fix_input` | Demasiados identificadores: {requested} solicitados, como máximo {limit} por solicitud por lotes |
+| `error.400.too_many_refs` | 400 | `count`, `max` | `fix_input` | Demasiadas referencias en una sola petición ({count}; el máximo es {max}) |
 | `error.400.translate.batch_too_large` | 400 | `max_items` | `fix_input` | Un lote admite como máximo {max_items} textos |
 | `error.400.translate.batch_too_long` | 400 | `max_chars` | `fix_input` | El lote supera los {max_chars} caracteres en total |
 | `error.400.translate.text_required` | 400 | — | `fix_input` | Indica un texto o una lista de textos no vacía |
@@ -74,9 +83,11 @@
 | `error.400.verification_invalid_factor` | 400 | — | `verify` | Este factor de verificación no está disponible |
 | `error.401.unauthorized` | 401 | — | `reauthenticate` | Se requiere autenticación |
 | `error.402.payment_required` | 402 | — | `retry` | Se requiere pago |
+| `error.403.delegation_scope` | 403 | — | `bug` | El acceso delegado no cubre esta solicitud |
 | `error.403.forbidden` | 403 | — | `retry` | No tienes permiso para realizar esta acción |
 | `error.403.forms_forbidden` | 403 | — | `contact_support` | No tienes acceso a este formulario |
 | `error.403.network_blocked` | 403 | — | `contact_support` | No se permiten solicitudes desde esta red. |
+| `error.403.storage_quota_exceeded` | 403 | — | `retry` | Cuota de almacenamiento superada |
 | `error.403.verification_enrollment_required` | 403 | — | `verify` | Es necesario registrar un factor de verificación. |
 | `error.403.verification_required` | 403 | — | `verify` | Se requiere verificación adicional |
 | `error.404.ad_not_found` | 404 | — | `retry` | Anuncio no encontrado |
@@ -85,6 +96,8 @@
 | `error.404.cms_revision_not_found` | 404 | — | `retry` | Revisión no encontrada |
 | `error.404.forms_not_found` | 404 | — | `verify` | Formulario no encontrado |
 | `error.404.forms_submission_not_found` | 404 | — | `verify` | Respuesta no encontrada |
+| `error.404.media_not_found` | 404 | — | `retry` | Archivo no encontrado o enlace caducado |
+| `error.404.no_images` | 404 | — | `fix_input` | No se encontraron imágenes procesadas |
 | `error.404.not_found` | 404 | — | `retry` | Recurso solicitado no encontrado |
 | `error.404.verification_challenge_not_found` | 404 | — | `verify` | Desafío de verificación no encontrado o caducado |
 | `error.405.method_not_allowed` | 405 | — | `retry` | Método no permitido |
@@ -102,6 +115,7 @@
 | `error.409.forms_version_superseded` | 409 | — | `retry` | El formulario cambió mientras lo rellenabas |
 | `error.410.forms_closed` | 410 | — | `contact_support` | Este formulario está cerrado |
 | `error.410.gone` | 410 | — | `retry` | El recurso se ha eliminado permanentemente |
+| `error.413.file_too_large` | 413 | — | `retry` | El archivo es demasiado grande |
 | `error.413.forms_body_too_large` | 413 | — | `fix_input` | La respuesta supera el tamaño máximo |
 | `error.413.payload_too_large` | 413 | — | `retry` | El cuerpo de la solicitud es demasiado grande |
 | `error.415.unsupported_media_type` | 415 | — | `retry` | Tipo de contenido no compatible |
@@ -114,5 +128,6 @@
 | `error.502.translate.provider_unavailable` | 502 | — | `retry` | El servicio de traducción no está disponible |
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | La traducción automática no está disponible en este momento |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | El servicio de espacios de trabajo no está disponible |
+| `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | Este servidor no puede procesar imágenes {extension} en este momento |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | No se puede verificar el mandato del espacio de trabajo |
 | `error.503.translate.unavailable` | 503 | — | `retry` | La traducción automática no está disponible aquí |

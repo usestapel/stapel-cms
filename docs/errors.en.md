@@ -1,6 +1,6 @@
 # Errors — English
 
-`112` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
+`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
 
 | Code | Status | Params | Remediation | Text |
 |---|---|---|---|---|
@@ -49,6 +49,8 @@
 | `error.400.field.null` | 400 | `field` | `fix_input` | {field} may not be null |
 | `error.400.field.required` | 400 | `field` | `fix_input` | {field} is required |
 | `error.400.field.unique` | 400 | `field` | `fix_input` | {field} must be unique |
+| `error.400.file_hash_required` | 400 | — | `fix_input` | file_hash parameter is required |
+| `error.400.file_type_not_allowed` | 400 | — | `fix_input` | File type not allowed |
 | `error.400.forms_answers_not_object` | 400 | — | `fix_input` | Answers must be an object keyed by field slug |
 | `error.400.forms_duplicate_slug` | 400 | `slug` | `fix_input` | Field slug {slug} appears more than once |
 | `error.400.forms_empty_schema` | 400 | — | `fix_input` | A form must have at least one field to publish |
@@ -62,8 +64,15 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | The form has more fields than the limit allows |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | This workspace already has the maximum number of open forms |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | The submission answers a field the form does not have |
+| `error.400.image_type_required` | 400 | — | `fix_input` | Image type is required |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | Invalid advertisement ID |
+| `error.400.invalid_format` | 400 | — | `fix_input` | Unsupported file format |
+| `error.400.invalid_hash` | 400 | — | `fix_input` | Invalid file hash |
+| `error.400.invalid_image_type` | 400 | — | `fix_input` | Invalid image type |
+| `error.400.missing_fields` | 400 | — | `fix_input` | Required fields are missing |
+| `error.400.no_file` | 400 | — | `fix_input` | No file provided |
 | `error.400.too_many_ids` | 400 | `requested`, `limit` | `fix_input` | Too many ids: {requested} requested, at most {limit} per batch request |
+| `error.400.too_many_refs` | 400 | `count`, `max` | `fix_input` | Too many references in one request ({count}; the maximum is {max}) |
 | `error.400.translate.batch_too_large` | 400 | `max_items` | `fix_input` | A batch may hold at most {max_items} texts |
 | `error.400.translate.batch_too_long` | 400 | `max_chars` | `fix_input` | The batch holds more than {max_chars} characters in total |
 | `error.400.translate.text_required` | 400 | — | `fix_input` | Provide either a text or a non-empty list of texts |
@@ -74,9 +83,11 @@
 | `error.400.verification_invalid_factor` | 400 | — | `verify` | This verification factor is not available |
 | `error.401.unauthorized` | 401 | — | `reauthenticate` | Authentication required |
 | `error.402.payment_required` | 402 | — | `retry` | Payment required |
+| `error.403.delegation_scope` | 403 | — | `bug` | This delegated access does not cover this request |
 | `error.403.forbidden` | 403 | — | `retry` | You do not have permission to perform this action |
 | `error.403.forms_forbidden` | 403 | — | `contact_support` | You do not have access to this form |
 | `error.403.network_blocked` | 403 | — | `contact_support` | Requests from this network are not allowed |
+| `error.403.storage_quota_exceeded` | 403 | — | `retry` | Storage quota exceeded |
 | `error.403.verification_enrollment_required` | 403 | — | `verify` | Verification factor enrollment required |
 | `error.403.verification_required` | 403 | — | `verify` | Additional verification required |
 | `error.404.ad_not_found` | 404 | — | `retry` | Listing not found |
@@ -85,6 +96,8 @@
 | `error.404.cms_revision_not_found` | 404 | — | `retry` | Revision not found |
 | `error.404.forms_not_found` | 404 | — | `verify` | Form not found |
 | `error.404.forms_submission_not_found` | 404 | — | `verify` | Submission not found |
+| `error.404.media_not_found` | 404 | — | `retry` | Media not found or link expired |
+| `error.404.no_images` | 404 | — | `fix_input` | No processed images found |
 | `error.404.not_found` | 404 | — | `retry` | Requested resource not found |
 | `error.404.verification_challenge_not_found` | 404 | — | `verify` | Verification challenge not found or expired |
 | `error.405.method_not_allowed` | 405 | — | `retry` | Method not allowed |
@@ -102,6 +115,7 @@
 | `error.409.forms_version_superseded` | 409 | — | `retry` | The form changed while you were filling it in |
 | `error.410.forms_closed` | 410 | — | `contact_support` | This form is closed |
 | `error.410.gone` | 410 | — | `retry` | Resource has been permanently removed |
+| `error.413.file_too_large` | 413 | — | `retry` | File is too large |
 | `error.413.forms_body_too_large` | 413 | — | `fix_input` | The submission exceeds the size limit |
 | `error.413.payload_too_large` | 413 | — | `retry` | Request body is too large |
 | `error.415.unsupported_media_type` | 415 | — | `retry` | Unsupported media type |
@@ -114,5 +128,6 @@
 | `error.502.translate.provider_unavailable` | 502 | — | `retry` | The translation provider is unavailable |
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | Machine translation is unavailable right now |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | Workspace membership service is unavailable |
+| `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | This server cannot process {extension} images right now |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | Cannot verify workspace mandate right now |
 | `error.503.translate.unavailable` | 503 | — | `retry` | Content translation is not available here |

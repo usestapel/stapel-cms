@@ -99,8 +99,8 @@ pub = c.post(f"{V1}/staff/pages/{page['id']}/transition/", {"to": "published"}, 
 record("publish en", f"{pub.status_code} status={pub.json().get('status')}", pub.status_code == 200)
 row = Page.objects.get(pk=page["id"])
 img_refs = {r: Image.objects.get(file_hash=r.split('/')[1]).refs for r in refs}
-record("media refs sync (cdn.refs_sync)", f"Page.media_refs={row.media_refs}; cdn Image.refs={img_refs}",
-       sorted(row.media_refs) == sorted(refs) and all(v == [f"cms/page/{page['id']}"] for v in img_refs.values()))
+record("media claim (Page.cdn_claim)", f"cdn Image.refs={img_refs}",
+       all(v == [f"cms/page/{page['id']}"] for v in img_refs.values()))
 
 public = Client().get(f"{V1}/public/resolve/", {"path": f"/{slug}", "locale": "en"}).json()["page"]
 described = {m["ref"]: (m["url"], [v["tier"] for v in m["variants"]]) for m in public["media"]}

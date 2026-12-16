@@ -13,6 +13,7 @@ def settings_kwargs(
     root_urlconf: str = "stapel_cms.tests.urls",
     contract: bool = False,
     neighbours: bool = False,
+    with_cdn: bool = False,
 ) -> dict:
     """``neighbours=True`` (the test suite) also installs whichever neighbour
     modules cms reaches by Function name are importable (stapel-forms,
@@ -37,7 +38,7 @@ def settings_kwargs(
                 "rest_framework.renderers.BrowsableAPIRenderer",
             ],
         })
-    return dict(
+    kwargs = dict(
         SECRET_KEY="test-secret-key-not-for-production",
         DEBUG=False,
         INSTALLED_APPS=[
@@ -84,6 +85,17 @@ def settings_kwargs(
         MIGRATION_MODULES={"users": None},
         REST_FRAMEWORK=rest_framework,
     )
+    if with_cdn:
+        # The suite proves its media claims against the real CDN (stapel_cdn.testing);
+        # contract emission stays {cms + core}.
+        import tempfile
+
+        kwargs["INSTALLED_APPS"] = [*kwargs["INSTALLED_APPS"], "stapel_cdn"]
+        # REQUIRE_DECODER off: the proofs need the claim path, not libvips on the runner
+        kwargs["STAPEL_CDN"] = {"ASSET_TYPES": ("page", "post"), "REQUIRE_DECODER": False}
+        kwargs["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="stapel_cms_media_")
+        kwargs["MIGRATION_MODULES"] = {**kwargs["MIGRATION_MODULES"], "cdn": None}
+    return kwargs
 
 
 def _neighbour_apps() -> list[str]:

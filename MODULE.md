@@ -50,7 +50,6 @@ CELERY_BEAT_SCHEDULE = {**get_cms_beat_schedule()} # stapel_cms.beat; or `manage
 | `PAGE_TEMPLATES`, `BLOG_PATH_PREFIX` | see CONFIG.MD | replace |
 | `MACHINE_TRANSLATE` | `""` | comm Function name, e.g. `"translate.text"` (contract `schemas/functions/machine_translate.json`) |
 | `MACHINE_TRANSLATE_TIMEOUT_SECONDS`, `MACHINE_TRANSLATE_MAX_TEXT_CHARS` / `_MAX_ITEMS` / `_MAX_CHARS` | `300`, `5000` / `2000` / `200000` | per-call timeout; the Function's bounds cms chunks to |
-| `MEDIA_REFS_FUNCTION` | `"cdn.refs_sync"` | comm Function name; empty disables |
 | `MEDIA_DESCRIBE_FUNCTION` / `MEDIA_DESCRIBE_MAX_REFS` | `"cdn.describe_many"` / `50` | public page/post answers gain `media` (described images, core `StapelImage` shape + `ref`) and `seo.og_image_url`; one call per answer, cached with it; unreachable = bare refs only |
 | `FORM_EXISTS_FUNCTION` | `"forms.form.exists"` | form block check: unknown refused on save, unpublished refused on publish; unreachable = shape only + `form_unverified` warning; empty disables |
 | limits, cache, preview | see CONFIG.MD | replace |
@@ -86,7 +85,7 @@ Every view inherits `StapelAPIView`; subclass it, set
 | Function (provides) | `cms.sitemap_entries {site?, locale?, cursor?, limit?}` → `{entries, cursor}` — a stapel-core sitemap provider | `schemas/functions/cms.sitemap_entries.json` |
 | Function (provides) | `cms.resolve_path {site, locale, path}` → `{found, kind, id, locale, title, path}` | `schemas/functions/cms.resolve_path.json` |
 | Function (provides) | `cms.feed {site, locale, type}` → `{content_type, body}` | `schemas/functions/cms.feed.json` |
-| Function (calls, optional) | `MACHINE_TRANSLATE`, `MEDIA_REFS_FUNCTION`, `MEDIA_DESCRIBE_FUNCTION` (`cdn.describe_many`), `FORM_EXISTS_FUNCTION` (`forms.form.exists`) | `schemas/functions/machine_translate.json`; cdn's and forms' own |
+| Function (calls, optional) | `MACHINE_TRANSLATE`, `MEDIA_DESCRIBE_FUNCTION` (`cdn.describe_many`), `FORM_EXISTS_FUNCTION` (`forms.form.exists`) | `schemas/functions/machine_translate.json`; cdn's and forms' own |
 | Action (emits) | `cms.page.published`, `cms.page.unpublished`, `cms.post.published`, `cms.post.unpublished`, `cms.menu.changed`, `cms.redirect.created` | `schemas/emits/` |
 | Action (consumes) | `user.merged` (authorship ids follow the survivor) | `schemas/consumes/user.merged.json` |
 
@@ -115,6 +114,41 @@ pseudonymizes staff ids, content stays.
 per-process cache, `W003` several locales but the sitemap URL template has no
 `{locale}`.
 
+## Media claims (since 0.2.0)
+
+`Page.og_image`, `Post.og_image`, `Post.cover` are `CdnRefField`s; with the
+media refs inside `blocks` and the snapshots of every retained `Revision` they
+form ONE claim per row, keys `cms/page/<pk>` and `cms/post/<pk>` (frozen, a
+test pins them; 0.1.x published the same keys). Why revisions are claimed: a
+revision can be restored, so its media must outlive the edit that dropped it
+from the working copy; a revision pruned past `REVISIONS_KEEP` releases only
+the refs nothing else holds: the pruning save leaves the doomed rows out of its
+claim (`_cms_stale`), so the claim diff releases them. Every `save()`
+re-asserts the whole claim, so restore and `promote_due` need no extra call;
+delete releases the row and then its revisions. `media_refs` is an unused
+column (dropped in 0.3.0); `MEDIA_REFS_FUNCTION` is gone. Never write
+`og_image`, `cover`, `blocks` with `QuerySet.update()` / `bulk_update()` (core
+raises `UntrackedCdnRefWrite`); use `stapel_core.django.cdn.claims.update`.
+
+### Upgrading to 0.2.0
+
+Existing rows were claimed by 0.1.x only while they were the working copy or a
+live/scheduled snapshot; older retained revisions were not. Migration `0002`
+runs no DDL. On a host that runs the CDN:
+
+1. Pause the CDN sweep (`sweep_unclaimed` task / beat entry).
+2. Deploy 0.2.0 (`stapel-core>=0.105.0`) and migrate.
+3. `python manage.py cdn_claims_sync --json` — re-asserts every claim from the
+   rows (additive, idempotent).
+4. Run it again: the report must show `added: 0`.
+5. `python manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` must
+   list none of the media your pages and posts use.
+6. Restore the sweep.
+
+Media a revision held and the CDN already reaped before this upgrade is gone;
+restoring that revision shows a missing image. Remove `MEDIA_REFS_FUNCTION`
+from your settings (it is ignored).
+
 ## Contract emission — the `info.version` convention
 
 `make contract` emits `docs/schema.json` (+ flows, errors, capabilities,
@@ -130,6 +164,8 @@ aggregate's slice. `info.version` is not the contract's version.
 - **Don't read the working copy on a public path.** Public reads go through
   `services.public` (published snapshots); only a preview token unlocks the
   working copy.
+- **Don't write `og_image` / `cover` / `blocks` with `QuerySet.update()`** — the
+  claim sees `save()`, delete and `bulk_create` only (see Media claims).
 - **Don't import other stapel modules** — cdn, forms, translate, feed are
   reached by Function name or by opaque id (architecture test).
 - **Don't bypass `content.update`** for edits — it holds the version guard,

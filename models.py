@@ -12,6 +12,7 @@ import uuid
 
 from django.db import models
 from stapel_core.access import access
+from stapel_core.django.cdn import CdnClaim, CdnRefField
 
 USER_ID_MAX_LENGTH = 64
 SITE_MAX_LENGTH = 64
@@ -77,6 +78,35 @@ class Revision(models.Model):
         return f"{self.kind}:{self.object_id}#{self.number}"
 
 
+def _claimed_media(kind: str):
+    """``extra_refs`` of a page/post claim: refs living outside the ref fields.
+
+    The working copy's block tree, and the snapshots of EVERY retained revision:
+    a revision can be restored (``services.content.restore``), so the media it
+    holds must outlive the edit that dropped it from the working copy. A
+    revision pruned past ``REVISIONS_KEEP`` stops claiming: the save that
+    prunes it leaves it out (``_cms_stale``), so the claim diff releases it.
+    """
+
+    def refs(obj) -> set[str]:
+        from .blocks import media_refs
+
+        found = set(media_refs(obj.blocks or []))
+        if obj.pk is None:
+            return found
+        # revisions marked for pruning (services.content) are already out of this save's claim
+        retained = Revision.objects.filter(kind=kind, object_id=obj.pk).exclude(pk__in=getattr(obj, "_cms_stale", ()))
+        for snap in retained.values_list("snapshot", flat=True):
+            snap = snap or {}
+            found |= media_refs(snap.get("blocks") or [])
+            for name in ("og_image", "cover"):
+                if snap.get(name):
+                    found.add(snap[name])
+        return found
+
+    return refs
+
+
 class Content(models.Model):
     """Fields a page and a post share: scope, SEO, workflow, authorship."""
 
@@ -91,7 +121,7 @@ class Content(models.Model):
         max_length=SEO_DESCRIPTION_MAX_LENGTH, blank=True, default="", help_text="Meta description."
     )
     canonical_url = models.CharField(max_length=URL_MAX_LENGTH, blank=True, default="", help_text="Canonical link.")
-    og_image = models.CharField(max_length=MEDIA_REF_MAX_LENGTH, blank=True, default="", help_text="cdn ref.")
+    og_image = CdnRefField(max_length=MEDIA_REF_MAX_LENGTH, blank=True, default="", help_text="cdn ref.")
     noindex = models.BooleanField(default=False, help_text="Ask search engines not to index; left out of the sitemap.")
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.DRAFT, db_index=True,
@@ -112,7 +142,10 @@ class Content(models.Model):
     archived_at = models.DateTimeField(null=True, blank=True, help_text="When it was archived.")
     author_id = models.CharField(max_length=USER_ID_MAX_LENGTH, blank=True, default="", help_text="Staff author id.")
     updated_by_id = models.CharField(max_length=USER_ID_MAX_LENGTH, blank=True, default="", help_text="Last editor id.")
-    media_refs = models.JSONField(default=list, blank=True, help_text="cdn refs last synced to cdn.refs_sync.")
+    media_refs = models.JSONField(
+        default=list, blank=True,
+        help_text="Unused since 0.2.0 (claims are owned by the ref fields); the column is dropped in a later minor.",
+    )
     created_at = models.DateTimeField(auto_now_add=True, help_text="Created.")
     updated_at = models.DateTimeField(auto_now=True, help_text="Last save.")
 
@@ -128,6 +161,12 @@ class Page(Content):
     )
     path = models.CharField(max_length=PATH_MAX_LENGTH, help_text="Derived: '/' + ancestor slugs.")
     template = models.CharField(max_length=TEMPLATE_MAX_LENGTH, default="default", help_text="PAGE_TEMPLATES key.")
+
+    # Key `cms/page/<pk>` is frozen: it is what 0.1.x published through cdn.refs_sync.
+    cdn_claim = CdnClaim(
+        service="cms", entity_type="page", watch=("blocks",), extra_refs=_claimed_media("page"),
+        proof="tests/test_cdn_claims.py::test_page_media_survives_sweep",
+    )
 
     class Meta:
         app_label = "cms"
@@ -161,9 +200,15 @@ class Tag(models.Model):
 @access.standard
 class Post(Content):
     excerpt = models.CharField(max_length=EXCERPT_MAX_LENGTH, blank=True, default="", help_text="Teaser text.")
-    cover = models.CharField(max_length=MEDIA_REF_MAX_LENGTH, blank=True, default="", help_text="cdn ref of the cover.")
+    cover = CdnRefField(max_length=MEDIA_REF_MAX_LENGTH, blank=True, default="", help_text="cdn ref of the cover.")
     reading_time_minutes = models.PositiveIntegerField(default=1, help_text="Derived from the word count.")
     tags = models.ManyToManyField(Tag, blank=True, related_name="posts", help_text="Same site and locale.")
+
+    # Key `cms/post/<pk>` is frozen: it is what 0.1.x published through cdn.refs_sync.
+    cdn_claim = CdnClaim(
+        service="cms", entity_type="post", watch=("blocks",), extra_refs=_claimed_media("post"),
+        proof="tests/test_cdn_claims.py::test_post_media_survives_sweep_and_a_replaced_cover_is_released",
+    )
 
     class Meta:
         app_label = "cms"
