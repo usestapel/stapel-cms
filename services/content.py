@@ -34,7 +34,7 @@ from ..errors import (
 )
 from ..models import Kind, Page, Post, Revision, Status, Tag
 from ..safety import is_media_ref, is_safe_url
-from . import CmsError, cache, events, forms, media, paths, sitemaps
+from . import CmsError, cache, events, forms, paths, sitemaps
 
 SEO_FIELDS = ("seo_title", "seo_description", "canonical_url", "og_image", "noindex")
 
@@ -125,12 +125,21 @@ def _append_revision(obj, kind: str, user, note: str) -> Revision:
     protected = {obj.live_revision_id, obj.scheduled_revision_id, revision.pk} - {None}
     stale = list(
         Revision.objects.filter(kind=kind, object_id=obj.pk).exclude(pk__in=protected)
-        .order_by("-number").values_list("pk", "snapshot")[max(0, keep - len(protected)):]
+        .order_by("-number").values_list("pk", flat=True)[max(0, keep - len(protected)):]
     )
-    if stale:
-        Revision.objects.filter(pk__in=[pk for pk, _ in stale]).delete()
-        media.release_pruned(obj, [snap for _, snap in stale])
+    # Not deleted yet: the claim's stored state must still see these rows at
+    # pre_save while the new state (post_save) leaves them out, so the save
+    # releases what only they held. `_prune_stale` deletes them after the save.
+    obj._cms_stale = stale
     return revision
+
+
+def _prune_stale(obj, kind: str) -> None:
+    """Delete the revisions `_append_revision` marked; call right after ``obj.save()``."""
+    stale = getattr(obj, "_cms_stale", None)
+    if stale:
+        Revision.objects.filter(kind=kind, object_id=obj.pk, pk__in=stale).delete()
+    obj._cms_stale = []
 
 
 def _clean_common(spec: KindSpec, obj, data: dict) -> None:
@@ -267,8 +276,9 @@ def update(kind: str, obj_id, user, data: dict):
             raise CmsError(409, ERR_409_VERSION_CONFLICT, {"current": old_version + 1})
         obj.version = old_version + 1
         obj.updated_by_id = user_id(user)
-        obj.save()
         _append_revision(obj, kind, user, "saved")
+        obj.save()
+        _prune_stale(obj, kind)
         if new_path != old_path and serving_revision(obj) is not None:
             _public_changed(obj.site)
     return _with_warnings(get(kind, obj.pk), warnings)
@@ -310,6 +320,7 @@ def transition(kind: str, obj_id, user, to: str, publish_at=None):
             if isinstance(obj, Post) and obj.published_at is None:
                 obj.published_at = publish_at
             obj.save()
+            _prune_stale(obj, kind)
             _public_changed(obj.site)
         elif to == fsm.DRAFT:
             if from_status == fsm.SCHEDULED:
@@ -345,6 +356,7 @@ def _publish(obj, kind, user, emit, now, *, note: str, revision=None) -> None:
     obj.last_published_at = now
     obj.status, obj.archived_at = Status.PUBLISHED, None
     obj.save()
+    _prune_stale(obj, kind)
     path = public_path(obj)
     paths.drop_redirect_at(obj.site, obj.locale, path)
     events.emit_published(emit, obj, kind, path, revision, first)  # emit-check: ok — emit is the caller's mutate_and_emit() emitter
@@ -391,8 +403,9 @@ def restore(kind: str, obj_id, number: int, user):
         spec.model.objects.filter(pk=obj.pk).update(version=F("version") + 1)
         obj.version += 1
         obj.updated_by_id = user_id(user)
-        obj.save()
         _append_revision(obj, kind, user, f"restored from #{number}")
+        obj.save()
+        _prune_stale(obj, kind)
     return get(kind, obj.pk)
 
 

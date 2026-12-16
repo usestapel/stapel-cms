@@ -84,8 +84,8 @@ def _claimed_media(kind: str):
     The working copy's block tree, and the snapshots of EVERY retained revision:
     a revision can be restored (``services.content.restore``), so the media it
     holds must outlive the edit that dropped it from the working copy. A
-    revision pruned past ``REVISIONS_KEEP`` stops claiming (``services.media``
-    releases it).
+    revision pruned past ``REVISIONS_KEEP`` stops claiming: the save that
+    prunes it leaves it out (``_cms_stale``), so the claim diff releases it.
     """
 
     def refs(obj) -> set[str]:
@@ -94,7 +94,9 @@ def _claimed_media(kind: str):
         found = set(media_refs(obj.blocks or []))
         if obj.pk is None:
             return found
-        for snap in Revision.objects.filter(kind=kind, object_id=obj.pk).values_list("snapshot", flat=True):
+        # revisions marked for pruning (services.content) are already out of this save's claim
+        retained = Revision.objects.filter(kind=kind, object_id=obj.pk).exclude(pk__in=getattr(obj, "_cms_stale", ()))
+        for snap in retained.values_list("snapshot", flat=True):
             snap = snap or {}
             found |= media_refs(snap.get("blocks") or [])
             for name in ("og_image", "cover"):
@@ -205,7 +207,7 @@ class Post(Content):
     # Key `cms/post/<pk>` is frozen: it is what 0.1.x published through cdn.refs_sync.
     cdn_claim = CdnClaim(
         service="cms", entity_type="post", watch=("blocks",), extra_refs=_claimed_media("post"),
-        proof="tests/test_cdn_claims.py::test_post_media_survives_sweep",
+        proof="tests/test_cdn_claims.py::test_post_media_survives_sweep_and_a_replaced_cover_is_released",
     )
 
     class Meta:

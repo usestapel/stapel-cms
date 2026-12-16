@@ -122,7 +122,8 @@ form ONE claim per row, keys `cms/page/<pk>` and `cms/post/<pk>` (frozen, a
 test pins them; 0.1.x published the same keys). Why revisions are claimed: a
 revision can be restored, so its media must outlive the edit that dropped it
 from the working copy; a revision pruned past `REVISIONS_KEEP` releases only
-the refs nothing else holds (`services.media.release_pruned`). Every `save()`
+the refs nothing else holds: the pruning save leaves the doomed rows out of its
+claim (`_cms_stale`), so the claim diff releases them. Every `save()`
 re-asserts the whole claim, so restore and `promote_due` need no extra call;
 delete releases the row and then its revisions. `media_refs` is an unused
 column (dropped in 0.3.0); `MEDIA_REFS_FUNCTION` is gone. Never write

@@ -49,7 +49,7 @@ test = [
     "pytest-django",
     "pytest-cov",
     # contract emission + llms.txt/README generation (tests/test_contract.py)
-    "stapel-tools>=0.84.0,<1",
+    "stapel-tools>=0.92.0,<1",
     # the wire gate validates bodies; core's VALIDATE_SCHEMAS needs it too
     "jsonschema>=4",
     # The machine-translation seam is proved against the real provider:
