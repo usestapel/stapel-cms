@@ -1,6 +1,6 @@
 # Errors — Español
 
-`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
+`130` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
 
 | Código | Estado | Parámetros | Acción | Texto |
 |---|---|---|---|---|
@@ -64,6 +64,8 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | El formulario tiene más campos de los que permite el límite |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | Este espacio de trabajo ya tiene el número máximo de formularios abiertos |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | La respuesta contiene un campo que el formulario no tiene |
+| `error.400.image_not_sanitizable` | 400 | — | `fix_input` | No se pudo procesar esta imagen de forma segura; intente volver a exportarla |
+| `error.400.image_too_many_pixels` | 400 | `width`, `height`, `max` | `fix_input` | La imagen tiene demasiados píxeles ({width}x{height}; el máximo es {max}) |
 | `error.400.image_type_required` | 400 | — | `fix_input` | El tipo de imagen es obligatorio |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | ID de anuncio no válido |
 | `error.400.invalid_format` | 400 | — | `fix_input` | Formato de archivo no compatible |
@@ -129,5 +131,6 @@
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | La traducción automática no está disponible en este momento |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | El servicio de espacios de trabajo no está disponible |
 | `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | Este servidor no puede procesar imágenes {extension} en este momento |
+| `error.503.image_sanitizer_busy` | 503 | — | `retry` | El procesamiento de imágenes está ocupado; vuelva a intentarlo en breve |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | No se puede verificar el mandato del espacio de trabajo |
 | `error.503.translate.unavailable` | 503 | — | `retry` | La traducción automática no está disponible aquí |

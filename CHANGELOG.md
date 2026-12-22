@@ -4,6 +4,13 @@ All notable changes to stapel-cms are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
+## [Unreleased]
+
+- The `test` extra installs `stapel-cdn[images]` (stapel-cdn 0.34+ re-encodes
+  uploads with libvips) and CI installs `libvips-dev`.
+- `docs/errors.{en,es,ru}.md` regenerated: they gain stapel-cdn's three image
+  sanitizer keys.
+
 ## [0.2.0] - 2026-12-16
 
 Page and post media is claimed by construction. **Breaking for deployments**

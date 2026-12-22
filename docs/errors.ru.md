@@ -1,6 +1,6 @@
 # Errors — Русский
 
-`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
+`130` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
 
 | Код | Статус | Параметры | Действие | Текст |
 |---|---|---|---|---|
@@ -64,6 +64,8 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | В форме больше полей, чем допускает ограничение |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | В этом рабочем пространстве уже открыто предельное число форм |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | В ответе есть поле, которого нет в форме |
+| `error.400.image_not_sanitizable` | 400 | — | `fix_input` | Не удалось безопасно обработать это изображение, попробуйте пересохранить его |
+| `error.400.image_too_many_pixels` | 400 | `width`, `height`, `max` | `fix_input` | В изображении слишком много пикселей ({width}x{height}; максимум {max}) |
 | `error.400.image_type_required` | 400 | — | `fix_input` | Не указан тип изображения |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | Недопустимый идентификатор объявления |
 | `error.400.invalid_format` | 400 | — | `fix_input` | Неподдерживаемый формат файла |
@@ -129,5 +131,6 @@
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | Машинный перевод сейчас недоступен |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | Сервис рабочих пространств недоступен |
 | `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | Этот сервер сейчас не может обрабатывать изображения {extension} |
+| `error.503.image_sanitizer_busy` | 503 | — | `retry` | Обработка изображений занята, повторите попытку чуть позже |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | Не удалось проверить доступ к рабочему пространству |
 | `error.503.translate.unavailable` | 503 | — | `retry` | Машинный перевод здесь недоступен |
