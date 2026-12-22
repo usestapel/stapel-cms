@@ -1,6 +1,6 @@
 # Errors — English
 
-`127` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
+`130` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.en.json`.
 
 | Code | Status | Params | Remediation | Text |
 |---|---|---|---|---|
@@ -64,6 +64,8 @@
 | `error.400.forms_too_many_fields` | 400 | — | `fix_input` | The form has more fields than the limit allows |
 | `error.400.forms_too_many_open` | 400 | — | `contact_support` | This workspace already has the maximum number of open forms |
 | `error.400.forms_unknown_field` | 400 | — | `fix_input` | The submission answers a field the form does not have |
+| `error.400.image_not_sanitizable` | 400 | — | `fix_input` | This image could not be processed safely; try re-exporting it |
+| `error.400.image_too_many_pixels` | 400 | `width`, `height`, `max` | `fix_input` | This image has too many pixels ({width}x{height}; the maximum is {max} pixels) |
 | `error.400.image_type_required` | 400 | — | `fix_input` | Image type is required |
 | `error.400.invalid_ad_id` | 400 | — | `fix_input` | Invalid advertisement ID |
 | `error.400.invalid_format` | 400 | — | `fix_input` | Unsupported file format |
@@ -129,5 +131,6 @@
 | `error.503.cms_translation_unavailable` | 503 | — | `wait_and_retry` | Machine translation is unavailable right now |
 | `error.503.forms_workspaces_unavailable` | 503 | — | `wait_and_retry` | Workspace membership service is unavailable |
 | `error.503.image_decoder_unavailable` | 503 | `extension` | `contact_support` | This server cannot process {extension} images right now |
+| `error.503.image_sanitizer_busy` | 503 | — | `retry` | Image processing is busy, please retry shortly |
 | `error.503.mandate_unavailable` | 503 | — | `retry` | Cannot verify workspace mandate right now |
 | `error.503.translate.unavailable` | 503 | — | `retry` | Content translation is not available here |
